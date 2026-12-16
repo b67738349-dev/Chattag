@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maxpro-ai"
+version = "0.2.0"
+description = "On-device AI training and model management CLI"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.24"]
+
+[project.scripts]
+maxpro = "maxpro.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["maxpro*"]
