@@ -9,7 +9,7 @@ jobs:
       - name: Fix git safe directory
         run: git config --global --add safe.directory '*'
       - uses: actions/checkout@v4
-      - name: Patch buildozer build-tools and disable broken cp314 wheels
+      - name: Patch buildozer and strip cp314 wheels from p4a
         run: |
           python3 -c '
           import glob
@@ -19,11 +19,17 @@ jobs:
               new = "def _android_list_build_tools_versions(self):\n        from packaging.version import Version\n        return [Version(\"34.0.0\")]\n    def _old_list(self):"
               assert old in txt
               open(path, "w").write(txt.replace(old, new, 1))
+          for path in glob.glob("/home/user/.venv/lib/python*/site-packages/pythonforandroid/**/*.py", recursive=True):
+              txt = open(path).read()
+              if "wheels" in txt and "kivy.org" in txt:
+                  txt = txt.replace("https://kivy.org", "https://127.0.0")
+                  txt = txt.replace("https://github.com", "https://127.0.0")
+                  open(path, "w").write(txt)
+              if "hostpython" in path or "build.py" in path:
+                  if "--no-binary" not in txt and "\x27install\x27," in txt:
+                      txt = txt.replace("\x27install\x27,", "\x27install\x27, \x27--no-binary=:all:\x27,")
+                      open(path, "w").write(txt)
           '
-          mkdir -p /home/user/.config/pip
-          printf "[global]\nonly-binary = :none:\n" > /home/user/.config/pip/pip.conf
-          mkdir -p /github/home/.config/pip
-          printf "[global]\nonly-binary = :none:\n" > /github/home/.config/pip/pip.conf
       - name: Build APK
         run: |
           yes | buildozer -v android debug
