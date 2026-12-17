@@ -9,14 +9,14 @@ jobs:
       - name: Fix git safe directory
         run: git config --global --add safe.directory '*'
       - uses: actions/checkout@v4
-      - name: Bypass sdkmanager parser bug
+      - name: Return Version object for build-tools 34.0.0
         run: |
           python3 -c '
           import glob
           for path in glob.glob("/home/user/.venv/lib/python*/site-packages/buildozer/targets/android.py"):
               txt = open(path).read()
               old = "def _android_list_build_tools_versions(self):"
-              new = "def _android_list_build_tools_versions(self):\n        return [\"34.0.0\"]\n    def _old_list(self):"
+              new = "def _android_list_build_tools_versions(self):\n        from packaging.version import Version\n        return [Version(\"34.0.0\")]\n    def _old_list(self):"
               assert old in txt
               open(path, "w").write(txt.replace(old, new, 1))
           '
