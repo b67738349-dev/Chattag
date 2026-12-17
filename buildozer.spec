@@ -5,7 +5,7 @@ package.domain = org.chattag
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,csv,jsonl
 version = 1.0
-requirements = python3,kivy,numpy==1.26.4==1.26.4
+requirements = python3,kivy,numpy==1.26.4
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET
