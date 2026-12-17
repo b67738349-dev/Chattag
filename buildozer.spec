@@ -5,7 +5,8 @@ package.domain = org.chattag
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,csv,jsonl
 version = 1.0
-requirements = python3,kivy,charset-normalizer==3.3.2
+requirements = python3,kivy
+p4a.extra_args = --blacklist-requirements=charset-normalizer,charset_normalizer
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET
