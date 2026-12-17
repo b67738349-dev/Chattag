@@ -9,9 +9,18 @@ jobs:
       - name: Fix git safe directory
         run: git config --global --add safe.directory '*'
       - uses: actions/checkout@v4
-      - name: Fix buildozer build-tools bug
+      - name: Patch buildozer to use build-tools 34.0.0
         run: |
-          sed -i 's/38.0.0rc1/34.0.0/g' /home/user/.venv/lib/python*/site-packages/buildozer/targets/android.py || true
+          python3 -c "
+          import glob
+          for path in glob.glob('/home/user/.venv/lib/python*/site-packages/buildozer/targets/android.py'):
+              txt = open(path).read()
+              txt = txt.replace('build-tools;{}'.format(''), '')
+              txt = txt.replace('\"build-tools;\" + build_tools_version', '\"build-tools;34.0.0\"')
+              txt = txt.replace('f\"build-tools;{build_tools_version}\"', '\"build-tools;34.0.0\"')
+              txt = txt.replace('f\'build-tools;{build_tools_version}\'', '\'build-tools;34.0.0\'')
+              open(path, 'w').write(txt)
+          "
       - name: Build APK
         run: |
           yes | buildozer -v android debug
