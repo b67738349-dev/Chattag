@@ -6,10 +6,12 @@ jobs:
     container:
       image: kivy/buildozer:latest
     steps:
+      - name: Fix git safe directory
+        run: git config --global --add safe.directory '*'
       - uses: actions/checkout@v4
       - name: Build APK
         run: |
-          buildozer -v android debug
+          yes | buildozer -v android debug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
