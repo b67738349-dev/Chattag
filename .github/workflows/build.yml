@@ -9,7 +9,7 @@ jobs:
       - name: Fix git safe directory
         run: git config --global --add safe.directory '*'
       - uses: actions/checkout@v4
-      - name: Return Version object for build-tools 34.0.0
+      - name: Patch buildozer build-tools and disable broken cp314 wheels
         run: |
           python3 -c '
           import glob
@@ -20,6 +20,10 @@ jobs:
               assert old in txt
               open(path, "w").write(txt.replace(old, new, 1))
           '
+          mkdir -p /home/user/.config/pip
+          printf "[global]\nonly-binary = :none:\n" > /home/user/.config/pip/pip.conf
+          mkdir -p /github/home/.config/pip
+          printf "[global]\nonly-binary = :none:\n" > /github/home/.config/pip/pip.conf
       - name: Build APK
         run: |
           yes | buildozer -v android debug
