@@ -9,18 +9,17 @@ jobs:
       - name: Fix git safe directory
         run: git config --global --add safe.directory '*'
       - uses: actions/checkout@v4
-      - name: Patch buildozer to use build-tools 34.0.0
+      - name: Bypass sdkmanager parser bug
         run: |
-          python3 -c "
+          python3 -c '
           import glob
-          for path in glob.glob('/home/user/.venv/lib/python*/site-packages/buildozer/targets/android.py'):
+          for path in glob.glob("/home/user/.venv/lib/python*/site-packages/buildozer/targets/android.py"):
               txt = open(path).read()
-              txt = txt.replace('build-tools;{}'.format(''), '')
-              txt = txt.replace('\"build-tools;\" + build_tools_version', '\"build-tools;34.0.0\"')
-              txt = txt.replace('f\"build-tools;{build_tools_version}\"', '\"build-tools;34.0.0\"')
-              txt = txt.replace('f\'build-tools;{build_tools_version}\'', '\'build-tools;34.0.0\'')
-              open(path, 'w').write(txt)
-          "
+              old = "def _android_list_build_tools_versions(self):"
+              new = "def _android_list_build_tools_versions(self):\n        return [\"34.0.0\"]\n    def _old_list(self):"
+              assert old in txt
+              open(path, "w").write(txt.replace(old, new, 1))
+          '
       - name: Build APK
         run: |
           yes | buildozer -v android debug
