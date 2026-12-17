@@ -9,6 +9,11 @@ jobs:
       - name: Fix git safe directory
         run: git config --global --add safe.directory '*'
       - uses: actions/checkout@v4
+      - name: Pre-install stable Android Build-Tools 34.0.0
+        run: |
+          yes | /home/user/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=/home/user/.buildozer/android/platform/android-sdk "build-tools;34.0.0" "platforms;android-33" || true
+          mkdir -p /github/home/.buildozer/android/platform
+          ln -sfn /home/user/.buildozer/android/platform/android-sdk /github/home/.buildozer/android/platform/android-sdk
       - name: Build APK
         run: |
           yes | buildozer -v android debug
