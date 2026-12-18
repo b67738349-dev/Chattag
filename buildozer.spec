@@ -6,7 +6,8 @@ source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,csv,jsonl
 version = 1.0
 requirements = python3,kivy
-p4a.extra_args = --blacklist-requirements=charset-normalizer,charset_normalizer
+p4a.branch = develop
+p4a.commit = 9205f9f4ba8596f55dd2842750b42f3b5729ca2f
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET

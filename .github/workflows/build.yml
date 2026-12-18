@@ -47,58 +47,8 @@ jobs:
           PY
 
       - name: Prepare Android toolchain
-        continue-on-error: true
         run: |
           yes | buildozer android update
-
-      - name: Exclude incompatible charset-normalizer from Android pip stage
-        run: |
-          python3 - <<'PY'
-          import ast
-          from pathlib import Path
-
-          path = Path(".buildozer/android/platform/python-for-android/pythonforandroid/build.py")
-          if not path.is_file():
-              raise SystemExit(f"python-for-android build.py not found: {path}")
-
-          source = path.read_text()
-          tree = ast.parse(source)
-          target = next(
-              (node for node in tree.body
-               if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-               and node.name == "run_pymodules_install"),
-              None,
-          )
-          if target is None:
-              raise SystemExit("run_pymodules_install() was not found")
-
-          arg_names = [arg.arg for arg in target.args.args]
-          module_arg = next(
-              (name for name in ("python_modules", "modules", "requirements")
-               if name in arg_names),
-              None,
-          )
-          if module_arg is None:
-              raise SystemExit(f"Could not identify module-list argument: {arg_names}")
-
-          body_start = target.body[0].end_lineno if (
-              isinstance(target.body[0], ast.Expr)
-              and isinstance(target.body[0].value, ast.Constant)
-              and isinstance(target.body[0].value.value, str)
-          ) else target.body[0].lineno - 1
-
-          marker = "# CHATTAG_FILTER_CHARSET_NORMALIZER"
-          if marker not in source:
-              lines = source.splitlines(keepends=True)
-              insertion = (
-                  f"    {marker}\n"
-                  f"    {module_arg} = [item for item in {module_arg} "
-                  "if str(item).lower().replace('_', '-') != 'charset-normalizer']\n"
-              )
-              lines.insert(body_start, insertion)
-              path.write_text("".join(lines))
-          print(f"Patched {path}: filtering charset-normalizer from {module_arg}")
-          PY
 
       - name: Build APK
         run: |
