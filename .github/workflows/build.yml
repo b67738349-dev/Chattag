@@ -47,6 +47,7 @@ jobs:
           PY
 
       - name: Prepare Android toolchain
+        continue-on-error: true
         run: |
           yes | buildozer android update
 
