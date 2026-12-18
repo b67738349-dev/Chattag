@@ -83,9 +83,9 @@ jobs:
 
           body_start = target.body[0].end_lineno if (
               isinstance(target.body[0], ast.Expr)
-              and isinstance(target.body[0].value, (ast.Str, ast.Constant))
-              and isinstance(getattr(target.body[0].value, "value", None), str)
-          ) else target.lineno
+              and isinstance(target.body[0].value, ast.Constant)
+              and isinstance(target.body[0].value.value, str)
+          ) else target.body[0].lineno - 1
 
           marker = "# CHATTAG_FILTER_CHARSET_NORMALIZER"
           if marker not in source:
