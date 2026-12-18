@@ -21,6 +21,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Cache Android toolchain and build dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            ~/.cache/pip
+            .buildozer
+          key: chattag-android-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}-p4a-9205f9f
+          restore-keys: |
+            chattag-android-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}-
+            chattag-android-${{ runner.os }}-
+
       - name: Inspect and pin Buildozer build-tools selection
         run: |
           python3 - <<'PY'
@@ -32,18 +44,63 @@ jobs:
           path = Path(inspect.getfile(TargetAndroid))
           source = path.read_text()
           pattern = re.compile(
-              r"(?ms)^    def _android_list_build_tools_versions\(self\):\n.*?(?=^    def |\Z)"
+              r"(?ms)^    def _android_list_build_tools_versions\\(self\\):\\n.*?(?=^    def |\\Z)"
           )
           replacement = (
-              "    def _android_list_build_tools_versions(self):\n"
-              "        from packaging.version import Version\n"
-              "        return [Version('34.0.0')]\n\n"
+              "    def _android_list_build_tools_versions(self):\\n"
+              "        from packaging.version import Version\\n"
+              "        return [Version('34.0.0')]\\n\\n"
           )
           if not pattern.search(source):
               print(inspect.getsource(TargetAndroid._android_list_build_tools_versions))
               raise SystemExit("Could not locate Buildozer build-tools method")
           path.write_text(pattern.sub(replacement, source, count=1))
           print("Pinned Buildozer build-tools to 34.0.0")
+          PY
+
+      - name: Prepare and patch pinned python-for-android
+        run: |
+          set -eux
+          P4A_DIR="$GITHUB_WORKSPACE/.buildozer/android/platform/python-for-android"
+          mkdir -p "$(dirname "$P4A_DIR")"
+          if [ ! -d "$P4A_DIR/.git" ]; then
+            git clone https://github.com/kivy/python-for-android.git "$P4A_DIR"
+          fi
+          git -C "$P4A_DIR" fetch --depth 1 origin 9205f9f4ba8596f55dd2842750b42f3b5729ca2f
+          git -C "$P4A_DIR" checkout --detach 9205f9f4ba8596f55dd2842750b42f3b5729ca2f
+          python3 - <<'PY'
+          from pathlib import Path
+
+          recipe = Path(".buildozer/android/platform/python-for-android/pythonforandroid/recipes/libthorvg/__init__.py")
+          source = recipe.read_text()
+
+          old_extra = '        "-Dextra=opengl_es,lottie_exp,openmp",'
+          new_extra = '        "-Dextra=opengl_es,lottie_exp",'
+          old_libomp_entry = '        "libomp.so": "install/lib",\n'
+          old_copy_block = '''            # copy libomp.so
+                      arch_map = {
+                          "arm64-v8a": "aarch64",
+                          "armeabi-v7a": "arm",
+                          "x86": "i386",
+                          "x86_64": "x86_64",
+                      }
+                      lib_arch = arch_map[arch.arch]
+                      # clang version directory is variable, so glob it
+                      pattern = join(self.ctx.ndk.llvm_prebuilt_dir, "lib/clang/*/lib/linux", lib_arch)
+                      clang_lib_dir = glob(pattern)[0]
+                      libomp = join(clang_lib_dir, "libomp.so")
+                      shprint(sh.cp, libomp, join("install", "lib"))
+
+          '''
+          if old_extra not in source or old_libomp_entry not in source or "# copy libomp.so" not in source:
+              raise SystemExit("Unexpected libthorvg recipe layout; refusing unsafe patch")
+          source = source.replace(old_extra, new_extra, 1)
+          source = source.replace(old_libomp_entry, "", 1)
+          start = source.index("            # copy libomp.so")
+          end = source.index("            # setup bins", start)
+          source = source[:start] + "            # OpenMP is disabled above; no NDK libomp copy is needed.\n\n" + source[end:]
+          recipe.write_text(source)
+          print("Patched libthorvg: disabled optional OpenMP dependency")
           PY
 
       - name: Prepare Android toolchain
