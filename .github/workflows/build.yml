@@ -44,12 +44,12 @@ jobs:
           path = Path(inspect.getfile(TargetAndroid))
           source = path.read_text()
           pattern = re.compile(
-              r"(?ms)^    def _android_list_build_tools_versions\\(self\\):\\n.*?(?=^    def |\\Z)"
+              r"(?ms)^    def _android_list_build_tools_versions\(self\):\n.*?(?=^    def |\Z)"
           )
           replacement = (
-              "    def _android_list_build_tools_versions(self):\\n"
-              "        from packaging.version import Version\\n"
-              "        return [Version('34.0.0')]\\n\\n"
+              "    def _android_list_build_tools_versions(self):\n"
+              "        from packaging.version import Version\n"
+              "        return [Version('34.0.0')]\n\n"
           )
           if not pattern.search(source):
               print(inspect.getsource(TargetAndroid._android_list_build_tools_versions))
