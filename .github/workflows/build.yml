@@ -46,6 +46,25 @@ jobs:
           print("Pinned Buildozer build-tools to 34.0.0")
           PY
 
+      - name: Avoid incompatible prebuilt Android wheels
+        run: |
+          python3 - <<'PY'
+          import glob
+          from pathlib import Path
+
+          matches = glob.glob("/home/user/.venv/lib/python*/site-packages/pythonforandroid/build.py")
+          if not matches:
+              raise SystemExit("python-for-android build.py was not found")
+          path = Path(matches[0])
+          source = path.read_text()
+          old = "install -v --target"
+          new = "install -v --no-binary=:all: --target"
+          if old not in source:
+              raise SystemExit("Could not locate Android Python package install command")
+          path.write_text(source.replace(old, new, 1))
+          print("Configured source builds instead of incompatible prebuilt Android wheels")
+          PY
+
       - name: Build APK
         run: |
           yes | buildozer -v android debug
